@@ -26,3 +26,7 @@ METRO_CBSA = "35620"
 
 # Zillow neighborhoods are taken for these cities.
 NEIGHBORHOOD_CITIES = ["Jersey City", "Hoboken"]
+
+# Cities whose homes for sale are fetched when a RentCast key is set. Each costs
+# one call per 500 listings, out of 50 free calls a month, on every refresh.
+LISTING_CITIES = ["Jersey City", "Hoboken", "Weehawken"]

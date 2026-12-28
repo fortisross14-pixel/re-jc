@@ -80,10 +80,18 @@ tr.on td{background:light-dark(#e6f3f6,#1d3742)}
 .dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px;box-shadow:inset 0 0 0 1px #0002}
 details{margin-top:14px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 summary::before{content:"+";width:1.2em;font-weight:800}details[open]>summary::before{content:"\2212"}
-#how.wrap{padding-bottom:50px}#how p,#how ul{margin:0 0 12px}#how .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 48px;margin-top:16px}
+#how.wrap{padding-bottom:50px}
+#hbar{display:flex;flex-wrap:wrap;gap:10px 16px;margin:16px 0}#homes label{font-size:14px;color:var(--soft);display:grid;gap:2px}
+#homes input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:6px;min-height:44px;padding:6px 12px;width:100%}
+#hlist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.home{background:var(--card);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:2px}
+.home b{font-size:26px;font-weight:800;line-height:1.2}.home ul{margin:8px 0;padding:0;list-style:none}.home li{padding:5px 0;border-top:1px solid var(--grid)}
+.home .good{font-weight:600}.home small{margin-top:auto}.home small button{all:unset;cursor:pointer;text-decoration:underline;margin-left:8px;padding:4px 0}.home small button:focus-visible{outline:3px solid var(--accent)}
+#hmore{margin-top:16px}#hlive{margin-top:18px}.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 48px;margin:8px 0 14px}
+.cols2 p{margin:4px 0 12px}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 12px}.full{grid-column:1/-1}#how p,#how ul{margin:0 0 12px}#how .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 48px;margin-top:16px}
 #how h3{margin-bottom:4px}
-@media(max-width:900px){#top .wrap{grid-template-columns:minmax(0,1fr)}#map{order:2}#map svg{max-height:520px}.card,.card.w3{grid-column:span 3}.card.w4{grid-column:1/-1}#tools{position:static}}
-@media(max-width:620px){.card,.card.w3{grid-column:1/-1}#notes,#how .cols{grid-template-columns:minmax(0,1fr)}#keys dd{font-size:25px}table{font-size:14px}
+@media(max-width:900px){#hlist{grid-template-columns:repeat(2,minmax(0,1fr))}.cols2{grid-template-columns:minmax(0,1fr)}#top .wrap{grid-template-columns:minmax(0,1fr)}#map{order:2}#map svg{max-height:520px}.card,.card.w3{grid-column:span 3}.card.w4{grid-column:1/-1}#tools{position:static}}
+@media(max-width:620px){#hlist{grid-template-columns:minmax(0,1fr)}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}#hbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.card,.card.w3{grid-column:1/-1}#notes,#how .cols{grid-template-columns:minmax(0,1fr)}#keys dd{font-size:25px}table{font-size:14px}
 .scroll .name{position:sticky;left:0;background:var(--land);max-width:38vw;white-space:normal}tr.on .name{background:light-dark(#e6f3f6,#1d3742)}}
 </style>
 </head>
@@ -94,6 +102,8 @@ summary::before{content:"+";width:1.2em;font-weight:800}details[open]>summary::b
 <div><h1 id="head"></h1><p id="lede"></p><div id="gauge"></div><dl id="keys"></dl></div>
 </div></header>
 <div id="stale" hidden><div class="wrap"></div></div>
+<main>
+<div>
 <nav id="tools" aria-label="Areas and time range"><div class="wrap">
 <label>Main area<select id="focus"></select></label>
 <label>Compare with<select id="add"></select></label>
@@ -102,20 +112,33 @@ summary::before{content:"+";width:1.2em;font-weight:800}details[open]>summary::b
 <label>Show as<select id="scale"><option value="real">Actual figures</option><option value="index">Index, start = 100</option></select></label>
 <div id="chips"></div>
 </div></nav>
-<main>
 <section class="wrap"><h2>Trends</h2><p class="soft">Move across a chart to read each month.</p><div class="grid" id="charts"></div>
 <details><summary id="numname"></summary><div class="scroll"><table id="nums"></table></div></details></section>
+</div>
 <div id="read"><div class="wrap"><h2 id="readhead"></h2><div id="notes"></div></div></div>
+<section class="wrap" id="homes"><h2>Homes to look at</h2><p class="soft" id="homesrc"></p>
+<div id="hbar"><label>Where<select id="hwhere"></select></label><label>Sort by<select id="hsort"></select></label>
+<label>Bedrooms<select id="hbeds"><option value="">Any</option><option value="1">1</option><option value="2">2</option><option value="3">3 or more</option></select></label>
+<label>Price up to<select id="hmax"><option value="">Any</option><option value="500000">$500K</option><option value="750000">$750K</option><option value="1000000">$1M</option><option value="1500000">$1.5M</option><option value="2000000">$2M</option></select></label></div>
+<div id="hlist" aria-live="polite"></div><button id="hmore" hidden>Show more</button>
+<p id="hlive"></p>
+<details><summary>Add your own listings</summary><div class="cols2">
+<div><h3>From a file</h3><p>On a Redfin search page, use Download All where it is offered, then choose that file here. Any CSV with address, ZIP, price and square feet works. Load a newer file later and price cuts show up.</p><input type="file" id="hfile" accept=".csv,text/csv" aria-label="Listing file"></div>
+<form id="hform"><h3>One at a time</h3><div class="fields">
+<label class="full">Address and unit<input id="ha" required maxlength="120"></label><label>ZIP<select id="hz"></select></label><label>Price<input id="hp" inputmode="numeric" required></label><label>Square feet<input id="hs" inputmode="numeric"></label><label>Bedrooms<input id="hb" inputmode="numeric"></label><label>Monthly fee<input id="hf" inputmode="numeric"></label><label>Original price<input id="hw" inputmode="numeric"></label><label>Days listed<input id="hd" inputmode="numeric"></label><label class="full">Link<input id="hu" type="url" placeholder="https://"></label></div><button>Add listing</button></form>
+</div><p class="soft">What you add stays in this browser. Nobody else sees it.</p></details>
+<p id="hmsg" role="status"></p></section>
 <section class="wrap"><h2>Every area side by side</h2><p class="soft">Choose a column to sort by it, or an area to open it.</p><div class="scroll"><table id="all"></table></div><p class="soft" id="star" hidden>* Two-bedroom homes, because Zillow's all-homes figure for this area has a break in it.</p></section>
 <section class="wrap" id="how"><h2>How to read this</h2><div class="cols">
 <div><h3>Market score</h3><p>Four signals count equally: days on market, share of listings with a price cut, stock against new listings, and views per listing. Each is adjusted for the time of year, averaged over three months, and ranked against every month in every local ZIP since 2016. So 50 is typical for this area over that time, 0 favours buyers and 100 favours sellers.</p></div>
 <div><h3>Forecast</h3><p id="method"></p></div>
-<div><h3>What is missing</h3><p>There are no closed-sale prices or counts here: asking figures come from listings, and actual sale prices can differ. Jersey City's total averages its ZIPs by listings, so its medians are approximate. Homes under contract start in 2024, because earlier counts are incomplete at the source.</p></div>
+<div><h3>What is missing</h3><p>There are no closed-sale prices or counts here, and the listings shown are not every home for sale. Asking figures come from listings, and actual sale prices can differ. Jersey City's total averages its ZIPs by listings, so its medians are approximate. Homes under contract start in 2024, because earlier counts are incomplete at the source.</p></div>
 <div><h3>Sources</h3><div id="sources"></div></div>
 </div><p class="soft">This is a statistical summary of public data, not financial advice.</p></section>
 </main>
 <div id="tip" hidden></div>
 <script>
+/*LISTINGS_JS*/
 {
 const D=/*DATA*/null;
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -316,6 +339,52 @@ function drawNums(){
  $('nums').innerHTML=h+'</tbody>';
 }
 
+// ---- listings ----
+const iso=()=>{const t=new Date();return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`},TODAY=iso();
+const LEAD_DAYS=45,H={sort:'vs',where:'charts',beds:'',max:'',n:9};
+let mine=[];try{const v=JSON.parse(localStorage.getItem('hudson-homes')||'[]');if(Array.isArray(v))mine=v.filter(x=>x&&x.a&&x.p&&Array.isArray(x.log))}catch{}
+const leads=D.listings.leads.filter(x=>Listings.days(x.found,TODAY)<=LEAD_DAYS).map(x=>({...Listings.make(x,x.found),lead:true}));
+const feed=D.listings.items.map(x=>({...x,lead:false,feed:true}));
+const market=z=>{const a=by[z];return a&&a.s.trend?{ppsf:val(a.s.trend),dom:val(a.s.dom),score:score(z)}:null};
+const homes=()=>Listings.assess(Listings.merge(Listings.merge(leads,feed),mine.map(x=>({...x,lead:false,own:true}))),market,D.rateNow&&D.rateNow[1],TODAY);
+const SORT={vs:['Best $/sq ft for the area',x=>x.odd?9+x.vs:x.vs],psf:['Lowest $/sq ft',x=>x.psf],drop:['Biggest price cut, %',x=>x.drop||null],off:['Biggest price cut, $',x=>x.off?-x.off:null],month:['Lowest monthly cost per sq ft',x=>x.monthPsf],days:['Longest listed',x=>x.days==null?null:-x.days],p:['Lowest price',x=>x.p]};
+const zipsOf=id=>id==='jc'?D.jc:id==='hudson'?Object.keys(TILE):by[id]&&by[id].kind==='zip'?[id]:[];
+const zipName=z=>by[z]?by[z].name:z;
+const lookup=x=>x.u||'https://www.google.com/search?q='+encodeURIComponent(`${x.a} ${by[x.z]&&!/^JC/.test(by[x.z].name)?by[x.z].name:'Jersey City'} NJ ${x.z} for sale`);
+function drawHomes(){
+ const all=homes(),zs=H.where==='charts'?[...new Set(st.pick.flatMap(zipsOf))]:H.where==='all'?null:[H.where];
+ const inn=all.filter(x=>(!zs||zs.includes(x.z))&&(!H.beds||x.b!=null&&(H.beds==='3'?x.b>=3:Math.floor(x.b)===+H.beds))&&(!H.max||x.p<=+H.max));
+ const f=SORT[H.sort][1],list=inn.filter(x=>f(x)!=null).sort((a,b)=>f(a)-f(b)),miss=inn.length-list.length;
+ const zipsIn=[...new Set(all.map(x=>x.z))].sort();
+ $('hwhere').innerHTML='<option value="charts">Areas in the charts</option><option value="all">All areas</option>'+zipsIn.map(z=>`<option value="${esc(z)}">${esc(zipName(z))}${by[z]?' '+esc(z):''}</option>`).join('');$('hwhere').value=H.where;if(!$('hwhere').value){H.where='charts';$('hwhere').value='charts'}
+ $('hsort').innerHTML=Object.entries(SORT).filter(([k,s])=>k===H.sort||all.some(x=>s[1](x)!=null)).map(([k,s])=>`<option value="${k}">${s[0]}</option>`).join('');$('hsort').value=H.sort;
+ $('homesrc').textContent=[feed.length?`Active listings from RentCast, last checked ${day(D.listings.updated)}.`:'',leads.length&&all.some(x=>x.lead)?`${feed.length?'Some homes':'This starter list'} came from a web search on ${day(leads.map(x=>x.seen).sort().at(-1))}, chosen for price cuts. Prices are unverified and a home may already be sold, so open the link first.`:'',all.length?'':'No listings are loaded right now. Use the links below, or add your own.'].filter(Boolean).join(' ');
+ $('hlist').innerHTML=list.slice(0,H.n).map(x=>{const v=x.vs==null?'':Math.abs(x.vs)<.03?'in line with':`${num(Math.abs(x.vs)*100)}% ${x.vs<0?'below':'above'}`;
+  const bits=[x.b==null?'':x.b===0?'Studio':`${num(x.b)} bed`,x.h?`${num(x.h,x.h%1?1:0)} bath`:'',x.s?`${num(x.s)} sq ft`:''].filter(Boolean).join(', ');
+  return`<article class="home"><h3><a href="${esc(lookup(x))}" target="_blank" rel="noopener noreferrer">${esc(x.a)}</a></h3><span class="soft">${esc(zipName(x.z))}${bits?', '+esc(bits):''}</span><b>${usd(x.p)}</b><ul>`
+  +(x.psf?`<li><span class="${x.vs<-.03&&!x.odd?'good':''}">${usd(x.psf)} per sq ft</span>${v?`, ${v} ${esc(x.basis)}`:''}</li>`:'<li>Size not given</li>')
+  +(x.odd?'<li>Unusually cheap. Check for income limits, a land lease, an auction or a wrong size.</li>':'')
+  +(x.off?`<li><span class="good">Cut ${usdk(x.off)}</span> (${num(-x.drop*100)}%)</li>`:'')
+  +(x.days!=null&&!x.lead?`<li>Listed ${num(x.days)} days</li>`:'')
+  +(x.month&&x.f?`<li>About ${usd(x.month)} a month with its ${usd(x.f)} fee, before taxes</li>`:'')
+  +(x.room!=='Little'?`<li>${x.room==='High'?'Good':'Some'} room to negotiate: ${esc(x.signs.join(', '))}</li>`:'')
+  +`</ul><small>${x.own?'Added by you':x.lead?'Unverified, found':'Seen'} ${x.own?'':day(x.seen)}${x.own?`<button data-k="${esc(x.key)}">Remove</button>`:''}</small></article>`}).join('')||(all.length?'<p>No homes match. Try another area or a higher price.</p>':'');
+ $('hmore').hidden=list.length<=H.n;$('hmsg').dataset.miss=miss;
+ const z=(zs||[]).find(z=>by[z])||'07310';
+ $('hlive').innerHTML=`See everything for sale now in ${esc(zipName(z))}: <a href="https://www.zillow.com/homes/${z}_rb/" target="_blank" rel="noopener noreferrer">Zillow</a>, <a href="https://www.redfin.com/zipcode/${z}" target="_blank" rel="noopener noreferrer">Redfin</a>, <a href="https://www.realtor.com/realestateandhomes-search/${z}" target="_blank" rel="noopener noreferrer">Realtor.com</a>.`;
+}
+const say=t=>{$('hmsg').textContent=t};
+const keep=t=>{try{localStorage.setItem('hudson-homes',JSON.stringify(mine));say(t)}catch{say(t+' This browser would not save it, so it will be gone when you close the page.')}drawHomes()};
+for(const k of['where','sort','beds','max'])$('h'+k).onchange=e=>{H[k]=e.target.value;H.n=9;drawHomes()};
+$('hmore').onclick=()=>{H.n+=9;drawHomes()};
+$('hlist').onclick=e=>{const b=e.target.closest('button');if(b){mine=mine.filter(x=>Listings.key(x)!==b.dataset.k);keep('Removed.')}};
+$('hfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>5e6)return say('That file is over 5 MB, so it is probably not a listing file.');
+ const r=Listings.fromCSV(await f.text(),TODAY);e.target.value='';if(r.error)return say(r.error);if(!r.items.length)return say('No homes for sale were found in that file.');
+ mine=Listings.merge(mine,r.items);H.where='all';keep(`Loaded ${r.items.length} homes${r.skipped?`, skipped ${r.skipped} rows that were sold, pending, land or incomplete`:''}.`)};
+$('hz').innerHTML=Object.keys(TILE).filter(z=>by[z]).map(z=>`<option value="${z}">${esc(by[z].name)} ${z}</option>`).join('');$('hz').value='07310';
+$('hform').onsubmit=e=>{e.preventDefault();const g=i=>$(i).value.trim(),x=Listings.make({a:g('ha'),z:g('hz'),p:g('hp'),s:g('hs'),b:g('hb'),f:g('hf'),was:g('hw'),d:g('hd'),u:g('hu')},TODAY);
+ if(!x.a||!x.p)return say('An address and a price are needed.');mine=Listings.merge(mine,[x]);H.where=x.z;e.target.reset();$('hz').value=x.z;keep(`Added ${x.a}.`)};
+
 // ---- controls ----
 const GROUPS=[['Overall','group'],['ZIP areas','zip'],['Neighborhoods (home values only)','hood']];
 const options=skip=>GROUPS.map(([t,k])=>{const l=D.areas.filter(a=>a.kind===k&&!skip.includes(a.id));return l.length?`<optgroup label="${t}">${l.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}${a.kind==='zip'?' '+a.id:''}</option>`).join('')}</optgroup>`:''}).join('');
@@ -334,7 +403,7 @@ function render(){
  $('focus').value=st.pick[0];
  $('add').innerHTML=(st.pick.length<4?'<option value="">Add an area</option>'+options(st.pick):'<option value="">Four at most</option>');
  $('chips').innerHTML=st.pick.map((id,i)=>st.pick.length>1?`<button class="chip${i?'':' first'}" data-id="${esc(id)}" aria-label="Remove ${esc(by[id].name)}"><i class="key" style="background:${col(id)}"></i>${esc(by[id].name)}<span aria-hidden="true">\u00d7</span></button>`:`<span class="chip first"><i class="key" style="background:${col(id)}"></i>${esc(by[id].name)}</span>`).join('');
- drawMap();drawTop();CARDS.forEach(chart);drawAll();drawNums();
+ drawMap();drawTop();CARDS.forEach(chart);drawAll();drawNums();drawHomes();
  const a=by[st.pick[0]];
  $('readhead').textContent=`Analysis: ${a.name}`;
  $('notes').innerHTML=a.notes.map(n=>`<article><h3>${esc(n[0])}</h3><p>${esc(n[1])}</p></article>`).join('');

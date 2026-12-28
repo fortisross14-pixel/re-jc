@@ -22,6 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import analysis
+import listings
 from areas import COUNTY_FIPS, METRO_CBSA, NEIGHBORHOOD_CITIES, ZIPS
 
 ROOT = Path(__file__).resolve().parent
@@ -221,14 +222,17 @@ def main():
         with ThreadPoolExecutor(8) as pieces, ThreadPoolExecutor(4) as files:
             done = dict(files.map(lambda n: update(n, pieces), args.only or SOURCES))
         update_shapes()
+        if not args.only:
+            print("  " + listings.update(ROOT / "data" / "listings.json"))
         status = {"checked": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"), "sources": {**status["sources"], **done}}
         STATUS.write_text(json.dumps(status, indent=1) + "\n")
 
     if not (RAW / "rdc_zip.csv").exists():
         sys.exit("No listing data saved, so there is nothing to build.")
     data = analysis.build(ROOT / "data", status)
+    data["listings"] = listings.for_page(ROOT / "data")
     text = json.dumps(data, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
-    page = (ROOT / "page" / "template.html").read_text().replace("/*DATA*/null", text)
+    page = (ROOT / "page" / "template.html").read_text().replace("/*LISTINGS_JS*/", (ROOT / "page" / "listings.js").read_text()).replace("/*DATA*/null", text)
     (ROOT / "index.html").write_text(page)
     print(f"Built index.html ({len(page) // 1024} KB), listings to {data['months'][-1]}")
     if not offline and not all(done[n]["ok"] for n in ("rdc_zip", "rdc_county") if n in done):

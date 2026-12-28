@@ -22,7 +22,10 @@ jobs:
         with:
           python-version: "3.13"
       - run: python3 refresh.py
+        env:
+          RENTCAST_API_KEY: ${{ secrets.RENTCAST_API_KEY }} # optional: turns on the listing feed
       - run: python3 -m unittest discover tests
+      - run: node --test tests/listings.test.js
       - name: Save the new data
         run: |
           git config user.name "github-actions[bot]"

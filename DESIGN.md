@@ -69,3 +69,20 @@ uses Zillow's two-bedroom series as its main price instead.
    price cuts; pending; score over time.
 4. Written analysis for the chosen area, generated from its numbers.
 5. Sortable table of every area. Method, sources and data dates.
+
+## Listings
+
+A home is judged against, in order: four or more homes of the same bedroom count in
+its ZIP, six or more homes in its ZIP, or the ZIP's typical asking price. Starter-list
+homes are never the yardstick, because they were picked for having price cuts.
+
+- **Price cut:** from the highest asking price in force in the past year.
+- **Monthly cost:** loan payment with 20% down at the latest rate, plus the monthly
+  fee. Homes are ranked on it only when the fee is known. Property tax is not included.
+- **Room to negotiate:** counts three signs: listed over 1.5 times the area's typical
+  days, cut by 3% or more, and an area score under 45.
+- **Unusually cheap** (over 35% below) is flagged, not recommended. Around here that
+  often means income limits, a land lease or a wrong size.
+
+The RentCast reader follows its published field names but has not yet been run
+against the live service. Agent names and contacts are never stored.

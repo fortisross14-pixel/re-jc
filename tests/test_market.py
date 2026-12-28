@@ -3,6 +3,7 @@ import json
 import math
 import re
 import sys
+import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -11,6 +12,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import analysis  # noqa: E402
+import listings  # noqa: E402
 import refresh  # noqa: E402
 
 MONTHS = analysis.month_range("2016-07", "2026-11")
@@ -55,6 +57,46 @@ class Download(unittest.TestCase):
     def test_newest_date(self):
         self.assertEqual(refresh.latest("a,postal\n202610,1\n202611,1\n"), "2026-11-01")
         self.assertEqual(refresh.latest("RegionID,2026-10-31,2026-11-30\n1,2,3\n"), "2026-11-30")
+
+
+class ListingFeed(unittest.TestCase):
+    def row(self, i, price, **more):
+        return {"id": f"id{i}", "addressLine1": f"{i} Test St", "zipCode": "07310", "price": price, "squareFootage": 1000,
+                "listedDate": "2026-12-01T00:00:00.000Z", "hoa": {"fee": 700}, "listingAgent": {"name": "Someone", "phone": "555"}, **more}
+
+    def run_feed(self, path, day, answer):
+        with mock.patch.dict("os.environ", {"RENTCAST_API_KEY": "secret-key"}), mock.patch.object(listings, "LISTING_CITIES", ["Jersey City"]):
+            return listings.update(path, day, answer)
+
+    def test_prices_are_logged_and_sold_homes_leave(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "listings.json"
+            self.run_feed(path, "2026-12-01", lambda p, k: [self.row(1, 900000), self.row(2, 500000)])
+            note = self.run_feed(path, "2026-12-08", lambda p, k: [self.row(1, 850000)])
+            page = listings.for_page(folder)
+            self.assertEqual([x["log"] for x in page["items"]], [[["2026-12-01", 900000], ["2026-12-08", 850000]]])
+            self.assertIn("2 calls", note)
+            self.assertNotIn("Someone", path.read_text())
+
+    def test_a_failure_removes_nothing_and_hides_the_key(self):
+        def broken(params, key):
+            raise OSError(key)
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "listings.json"
+            self.run_feed(path, "2026-12-01", lambda p, k: [self.row(1, 900000)])
+            note = self.run_feed(path, "2026-12-08", broken)
+            self.assertEqual(len(listings.for_page(folder)["items"]), 1)
+            self.assertNotIn("secret-key", note)
+
+    def test_free_allowance_is_never_passed(self):
+        asked = []
+        full = [self.row(i, 500000) for i in range(listings.PAGE)]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "listings.json"
+            for day in ("2026-12-01", "2026-12-08"):
+                self.run_feed(path, day, lambda p, k: asked.append(1) or full)
+        self.assertEqual(len(asked), listings.MONTHLY_CAP)
 
 
 class Model(unittest.TestCase):
