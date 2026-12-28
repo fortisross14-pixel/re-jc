@@ -1,0 +1,45 @@
+name: Refresh market data
+
+on:
+  schedule:
+    - cron: "17 11 * * 2" # Tuesdays; publishers update monthly, on varying days
+  workflow_dispatch: # the "Run workflow" button
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python3 refresh.py
+      - run: python3 -m unittest discover tests
+      - name: Save the new data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data index.html
+          git diff --cached --quiet || { git commit -m "Refresh market data" && git push; }
+      - run: mkdir site && cp index.html site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  publish: # needs Settings > Pages > Source: GitHub Actions
+    needs: refresh
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
