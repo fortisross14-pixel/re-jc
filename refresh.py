@@ -72,6 +72,11 @@ SOURCES = {
     "zhvf_zip": (ZIL + "zhvf_growth/Zip_zhvf_growth_" + TIER, COUNTY_ROW, "zillow"),
 }
 
+for beds in (1, 2):  # values by size; these stay unbroken where the all-homes series does not
+    for level in ("zip", "city", "county", "metro"):
+        url, pattern, group = SOURCES[f"zhvi_{level}"]
+        SOURCES[f"bed{beds}_{level}"] = (url.replace("_zhvi_uc_", f"_zhvi_bdrmcnt_{beds}_uc_"), pattern, group)
+
 BLOCK = 1 << 20
 PIECE = 48 << 20  # one ranged request
 

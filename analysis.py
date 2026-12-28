@@ -114,6 +114,19 @@ def after_break(series):
     return out
 
 
+MAIN = ("zhvi", "bed2", "bed1", "trend")
+SIZES = {"zhvi": "home", "bed2": "two-bedroom home", "bed1": "one-bedroom home"}
+
+
+def main_measure(s):
+    """The first price measure that is current and long enough to compare."""
+    for k in MAIN:
+        line = s.get(k, [])
+        if last(line[-3:]) is not None and sum(v is not None for v in line) > 24:
+            return k
+    return next((k for k in MAIN if last(s.get(k, [])) is not None), "trend")
+
+
 def season(series, months):
     """Typical gap between each calendar month and the year around it."""
     gaps = {m: [] for m in range(1, 13)}
@@ -218,11 +231,11 @@ def quantile(values, q):
 def add_forecasts(areas, months):
     """Pick one method per price measure, for all areas together, then project."""
     report = {}
-    for metric in ("zhvi", "ppsf"):
+    for metric in ("zhvi", "bed2", "bed1", "ppsf"):
         lines = {}
         for a in areas:
             series = a["s"].get(metric)
-            if not series or (metric == "ppsf" and last(a["s"].get("zhvi", [])) is not None):
+            if not series:
                 continue
             y = logs(series)
             shape = {m: 0.0 for m in range(1, 13)}
@@ -244,7 +257,8 @@ def add_forecasts(areas, months):
             return mean(mean(tests[method][v[0]["id"]][h]) for v in judged for h in range(3, HORIZON + 1))
 
         best = min(METHODS, key=size)
-        report[metric] = {"method": best, "gain": 1 - size(best) / size("no change")}
+        shown = "trend" if metric == "ppsf" else metric  # the page draws the smoothed line
+        report[shown] = {"method": best, "gain": 1 - size(best) / size("no change")}
         for key, (a, y, shape, start) in lines.items():
             mid, wide_by = [], 0
             low, high = [], []
@@ -254,7 +268,7 @@ def add_forecasts(areas, months):
                 mid.append(math.exp(centre))
                 low.append(math.exp(centre - wide_by))
                 high.append(math.exp(centre + wide_by))
-            a["fc"] = {"metric": metric, "from": start, "base": math.exp(y[-1]), "mid": mid, "low": low, "high": high,
+            a.setdefault("fc", {})[shown] = {"from": start, "base": math.exp(y[-1]), "mid": mid, "low": low, "high": high,
                        "typical": math.exp(mean(tests[best][key][HORIZON])) - 1}
     return report
 
@@ -276,6 +290,10 @@ def moved(x, up="up", down="down", flat=0.01):
 
 def listed(items):
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def spoken(month):
+    return f"{NAMES[int(month[5:]) - 1]} {month[:4]}"
 
 
 def signed(x):
@@ -325,18 +343,29 @@ def write_notes(a, months, rates, us, report):
     lines = []
     if last(s.get("zhvi", [])) is not None:
         y = change(s["zhvi"], 12)
-        lines.append(f"Zillow puts the typical home at {money(last(s['zhvi']))}, "
-                     + (f"{moved(y)} a year ago." if y is not None else "but its series for this area restarted recently, so it cannot be compared with a year ago."))
+        if y is not None:
+            lines.append(f"Zillow puts the typical home at {money(last(s['zhvi']))}, {moved(y)} a year ago.")
+        elif "old_zhvi" in s:
+            start = next(i for i, v in enumerate(s["zhvi"]) if v is not None)
+            end = max(i for i in range(start) if s["old_zhvi"][i] is not None)
+            jump = s["zhvi"][start] / s["old_zhvi"][end] - 1
+            lines.append(f"Zillow's figure for all homes, {money(last(s['zhvi']))}, stopped after {spoken(months[end])} and restarted in "
+                         f"{spoken(months[start])} {pct(jump)} {'higher' if jump > 0 else 'lower'}. That is a break in the data, not a price move, so use the figures by size.")
+    sizes = [f"{n} homes at {money(last(s[k]))}, {moved(change(s[k], 12))} a year ago"
+             for k, n in (("bed1", "one-bedroom"), ("bed2", "two-bedroom")) if change(s.get(k, []), 12) is not None]
+    if sizes:
+        lines.append(f"By size, Zillow has {' and '.join(sizes)}.")
     if last(s.get("ppsf", [])) is not None:
         y = change(s["trend"], 12)
         lines.append(f"Sellers are asking {money(last(s['trend']))} per square foot (three-month average, seasonally adjusted), {moved(y)} a year ago.")
-    price = last(s.get("zhvi", [])) or last(s.get("price", []))
+    basis = a["main"] if a["main"] in SIZES else "price"
+    price = last(s.get(basis, []))
     if price and last(rates) and back(rates, 12):
-        old = back(s["zhvi"], 12) if last(s.get("zhvi", [])) else back(s["price"], 12)
+        old = back(s[basis], 12)
         now = payment(price, last(rates))
         if old:
             was = payment(old, back(rates, 12))
-            what = "Zillow's typical value" if last(s.get("zhvi", [])) else "the median asking price"
+            what = f"Zillow's typical {SIZES[basis]} value" if basis in SIZES else "the median asking price"
             lines.append(f"On {what} of {money(price)}, with 20% down at {NAMES[int(months[-1][5:]) - 1]}'s {last(rates):.2f}% rate, "
                          f"loan payments would be about {money(now)} a month, against {money(was)} a year earlier. Taxes and fees are extra.")
     if last(s.get("zori", [])) is not None and (y := change(s["zori"], 12)) is not None:
@@ -368,7 +397,8 @@ def write_notes(a, months, rates, us, report):
         lines.append(f"{c * 100:.0f}% of listings took a price cut in the month; a year earlier it was {y * 100:.0f}%.")
         p, y = s["pend"][-1], back(s["pend"], 12)
         if p is not None and y:
-            lines.append(f"{p:,.0f} homes were under contract, {moved(p / y - 1)} a year earlier.")
+            lines.append(f"{p:,.0f} homes were under contract, {moved(p / y - 1)} a year earlier."
+                         + (" Counts this small swing a lot." if min(p, y) < 15 else ""))
         out.append(["Speed and bargaining", " ".join(lines)])
 
         shape = season(logs(s["dom"]), months)
@@ -377,9 +407,9 @@ def write_notes(a, months, rates, us, report):
             out.append(["Time of year", f"Listings here are usually freshest in {NAMES[fast - 1]} and have sat longest by "
                         f"{NAMES[slow - 1]}. Sellers tend to do best listing toward the first, and buyers tend to have more room near the second."])
 
-    if "fc" in a:
-        f, r = a["fc"], report[a["fc"]["metric"]]
-        what = "home values" if f["metric"] == "zhvi" else "asking prices per square foot"
+    if a["main"] in a.get("fc", {}):
+        f, r = a["fc"][a["main"]], report[a["main"]]
+        what = f"{SIZES[a['main']]} values" if a["main"] in SIZES else "asking prices per square foot"
         mid, low, high = (f[k][-1] / f["base"] - 1 for k in ("mid", "low", "high"))
         way = "roughly flat" if abs(mid) < 0.01 else f"{'up' if mid > 0 else 'down'} about {pct(mid, 1)}"
         text = (f"The central estimate has {what} {way} over the next 12 months. The likely range runs from "
@@ -389,7 +419,7 @@ def write_notes(a, months, rates, us, report):
         if low < 0 < high:
             text += " The range includes both a rise and a fall, so don't plan around the direction."
         if a.get("zf"):
-            text += f" Zillow's own 12-month forecast is {a['zf'][-1][1]:+.1f}%."
+            text += f" Zillow's own 12-month forecast{' for all homes' if a['main'] != 'zhvi' else ''} is {a['zf'][-1][1]:+.1f}%."
         out.append(["Next 12 months", text])
     elif a.get("zf"):
         out.append(["Next 12 months", f"Zillow forecasts {a['zf'][-1][1]:+.1f}% for home values here. The price history is too short to test an estimate of our own."])
@@ -426,6 +456,7 @@ def build(folder, status):
     raw = Path(folder) / "raw"
     core = {n: rows_of(raw, n) for n in ("rdc_zip", "rdc_county", "rdc_metro", "rdc_us")}
     zillow = {n: rows_of(raw, n) for n in ("zhvi_zip", "zhvi_hood", "zhvi_city", "zhvi_county", "zhvi_metro",
+                                            *(f"bed{b}_{l}" for b in (1, 2) for l in ("zip", "city", "county", "metro")),
                                             "zori_zip", "zori_city", "zori_county", "zhvf_zip")}
     newest = max(month_of(r) for r in core["rdc_zip"])
     months = month_range(START, newest)
@@ -449,7 +480,11 @@ def build(folder, status):
             if test(r):
                 values = wide(r)
                 line = [values.get(m) for m in months]
-                return {field: after_break(line)} if any(v is not None for v in line) else {}
+                if all(v is None for v in line):
+                    return {}
+                kept = after_break(line)
+                # The part before a break is still drawn, but never compared or forecast from.
+                return {field: kept} | ({"old_" + field: line} if kept != line and field == "zhvi" else {})
         return {}
 
     hot = {n: rows_of(raw, n) for n in ("hot_zip", "hot_county", "hot_metro")}
@@ -465,7 +500,7 @@ def build(folder, status):
         if not mine:
             continue
         s = listing(mine, [r for r in hot["hot_zip"] if r["postal_code"].zfill(5) == z])
-        for source, field in (("zhvi_zip", "zhvi"), ("zori_zip", "zori")):
+        for source, field in (("zhvi_zip", "zhvi"), ("bed1_zip", "bed1"), ("bed2_zip", "bed2"), ("zori_zip", "zori")):
             s |= place(source, lambda r: r["RegionName"].zfill(5) == z, field)
         a = add(z, name, "zip", s)
         for r in zillow["zhvf_zip"]:
@@ -474,17 +509,21 @@ def build(folder, status):
 
     city = [a for a in areas if a["id"] in JERSEY_CITY]
     s = combine(city, months)
-    for source, field in (("zhvi_city", "zhvi"), ("zori_city", "zori")):
+    for source, field in (("zhvi_city", "zhvi"), ("bed1_city", "bed1"), ("bed2_city", "bed2"), ("zori_city", "zori")):
         s |= place(source, lambda r: r["RegionName"] == "Jersey City", field)
     add("jc", "Jersey City (all)", "group", s)
 
     s = listing(core["rdc_county"], hot["hot_county"])
-    for source, field in (("zhvi_county", "zhvi"), ("zori_county", "zori")):
+    for source, field in (("zhvi_county", "zhvi"), ("bed1_county", "bed1"), ("bed2_county", "bed2"), ("zori_county", "zori")):
         s |= place(source, lambda r: True, field)
     add("hudson", "Hudson County", "group", s)
-    s = listing(core["rdc_metro"], hot["hot_metro"]) | place("zhvi_metro", lambda r: r["RegionName"] == "New York, NY", "zhvi")
+    s = listing(core["rdc_metro"], hot["hot_metro"])
+    for field in ("zhvi", "bed1", "bed2"):
+        s |= place(field + "_metro", lambda r: r["RegionName"] == "New York, NY", field)
     add("metro", "New York metro", "group", s)
-    s = listing(core["rdc_us"], []) | place("zhvi_metro", lambda r: r["RegionName"] == "United States", "zhvi")
+    s = listing(core["rdc_us"], [])
+    for field in ("zhvi", "bed1", "bed2"):
+        s |= place(field + "_metro", lambda r: r["RegionName"] == "United States", field)
     us = add("us", "United States", "group", s)
 
     for r in zillow["zhvi_hood"]:
@@ -504,6 +543,7 @@ def build(folder, status):
         if "ppsf" in a["s"]:  # the line the page draws: seasonally adjusted, three-month average
             line = rolling(deseason(logs(a["s"]["ppsf"]), months), 3)
             a["s"]["trend"] = [None if v is None else math.exp(v) for v in line]
+        a["main"] = main_measure(a["s"])
     add_scores(areas, months)
     report = add_forecasts(areas, months)
     for a in areas:
@@ -512,13 +552,12 @@ def build(folder, status):
             a["label"] = label(last(a["score"]))
         a["s"].pop("ppsf", None)
         a["s"].pop("demand", None)
-        a["s"] = {k: [None if v is None else float(f"{v:.5g}") if k != "price" and k != "zhvi" else round(v) for v in line]
+        a["s"] = {k: [None if v is None else float(f"{v:.5g}") if k not in ("price", "zhvi", "old_zhvi", "bed1", "bed2") else round(v) for v in line]
                   for k, line in a["s"].items()}
         if "score" in a:
             a["score"] = [None if v is None else round(v, 1) for v in a["score"]]
             a["parts"] = {k: None if v is None else round(v) for k, v in a["parts"].items()}
-        if "fc" in a:
-            f = a["fc"]
+        for f in a.get("fc", {}).values():
             for k in ("mid", "low", "high"):
                 f[k] = [float(f"{v:.5g}") for v in f[k]]
             f["base"], f["typical"] = float(f"{f['base']:.5g}"), round(f["typical"], 4)

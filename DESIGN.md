@@ -23,7 +23,7 @@ moving, and where is it probably going?
 | Source | Gives | Level | Updated |
 |---|---|---|---|
 | Realtor.com research | asking price, $/sq ft, stock, new listings, days on market, price cuts, pending, demand | ZIP, county, metro, US, from Jul 2016 | monthly |
-| Zillow Research | home value index, rent index, Zillow's own forecast | ZIP, neighborhood, city, county, metro | monthly |
+| Zillow Research | home value index (all homes, one- and two-bedroom), rent index, Zillow's own forecast | ZIP, neighborhood, city, county, metro | monthly |
 | Freddie Mac via FRED | 30-year mortgage rate | US | weekly |
 
 Redfin has closed-sale data, but its public files currently refuse anonymous
@@ -57,8 +57,9 @@ beside it when available. It cannot foresee shocks such as a rate move.
 
 Lean cautious on it: the history includes the 2020-22 boom, and Zillow revises old
 values, so replayed misses look smaller than live ones would have been. If a
-Zillow series stops and restarts at a new level (Newport did in 2026), the history
-before the break is dropped rather than shown as a price jump.
+Zillow series stops and restarts at a new level (Newport did in 2026), the older
+part is drawn with a visible gap but never compared or forecast from. Such an area
+uses Zillow's two-bedroom series as its main price instead.
 
 ## Page
 

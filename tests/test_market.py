@@ -75,7 +75,7 @@ class Model(unittest.TestCase):
         a = {"id": "x", "thin": False, "s": {"zhvi": [500000 * 1.004**i for i in range(125)]}}
         report = analysis.add_forecasts([a], MONTHS)
         self.assertEqual(report["zhvi"]["method"], "the long-run drift")
-        self.assertAlmostEqual(a["fc"]["mid"][-1] / a["fc"]["base"], 1.004**12, places=6)
+        self.assertAlmostEqual(a["fc"]["zhvi"]["mid"][-1] / a["fc"]["zhvi"]["base"], 1.004**12, places=6)
 
     def test_restarted_series_is_cut(self):
         self.assertEqual(analysis.after_break([100, 101, None, None, 130, 131]), [None] * 4 + [130, 131])
@@ -109,11 +109,15 @@ class Built(unittest.TestCase):
         for a in self.data["areas"]:
             self.assertTrue(all(v is None for v in a["s"].get("pend", [])[:cut]))
 
+    def test_newport_has_full_history(self):
+        a = self.by["07310"]
+        self.assertGreaterEqual(sum(v is not None for v in a["s"][a["main"]]), 120)
+        self.assertIn(a["main"], a["fc"])
+
     def test_scores_and_forecasts_are_sane(self):
         for a in self.data["areas"]:
             self.assertTrue(all(v is None or 0 <= v <= 100 for v in a.get("score", [])))
-            if "fc" in a:
-                f = a["fc"]
+            for f in a.get("fc", {}).values():
                 self.assertTrue(all(l < m < h for l, m, h in zip(f["low"], f["mid"], f["high"])))
                 spread = [h / l for l, h in zip(f["low"], f["high"])]
                 self.assertTrue(all(b >= a * 0.9999 for a, b in zip(spread, spread[1:])))

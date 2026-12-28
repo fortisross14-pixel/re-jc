@@ -106,7 +106,7 @@ summary::before{content:"+";width:1.2em;font-weight:800}details[open]>summary::b
 <section class="wrap"><h2>Trends</h2><p class="soft">Move across a chart to read each month.</p><div class="grid" id="charts"></div>
 <details><summary id="numname"></summary><div class="scroll"><table id="nums"></table></div></details></section>
 <div id="read"><div class="wrap"><h2 id="readhead"></h2><div id="notes"></div></div></div>
-<section class="wrap"><h2>Every area side by side</h2><p class="soft">Choose a column to sort by it, or an area to open it.</p><div class="scroll"><table id="all"></table></div></section>
+<section class="wrap"><h2>Every area side by side</h2><p class="soft">Choose a column to sort by it, or an area to open it.</p><div class="scroll"><table id="all"></table></div><p class="soft" id="star" hidden>* Two-bedroom homes, because Zillow's all-homes figure for this area has a break in it.</p></section>
 <section class="wrap" id="how"><h2>How to read this</h2><div class="cols">
 <div><h3>Market score</h3><p>Four signals count equally: days on market, share of listings with a price cut, stock against new listings, and views per listing. Each is adjusted for the time of year, averaged over three months, and ranked against every month in every local ZIP since 2016. So 50 is typical for this area over that time, 0 favours buyers and 100 favours sellers.</p></div>
 <div><h3>Forecast</h3><p id="method"></p></div>
@@ -128,17 +128,17 @@ const yr=s=>{const i=last(s);return i<12||s[i-12]==null||!s[i-12]?null:s[i]/s[i-
 const num=(v,d=0)=>v.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
 const usd=v=>'$'+num(v),usdk=v=>v>=1e6?`$${num(v/1e6,2)}M`:v>=1e4?`$${num(v/1e3)}K`:usd(v);
 const sgn=(v,d=1)=>(+(Math.abs(v)*100).toFixed(d)===0?'':v<0?'\u2212':v>0?'+':'')+num(Math.abs(v)*100,d)+'%',pc=v=>num(v*100)+'%';
-const MEASURE={zhvi:['Home value (Zillow)',usdk],trend:['Asking price per sq ft',usd],price:['Median asking price',usdk],zori:['Rent (Zillow)',usd]};
-const NOTE={zhvi:'Zillow\u2019s estimate for a typical home, seasonally adjusted.',trend:'Three-month average, seasonally adjusted.',price:'As published. It moves with the mix of homes listed, not only with prices.',zori:'Zillow\u2019s typical monthly asking rent.'};
+const MEASURE={zhvi:['Home value (Zillow)',usdk],bed1:['1-bedroom value (Zillow)',usdk],bed2:['2-bedroom value (Zillow)',usdk],trend:['Asking price per sq ft',usd],price:['Median asking price',usdk],zori:['Rent (Zillow)',usd]};
+const NOTE={zhvi:'Zillow\u2019s estimate for a typical home, seasonally adjusted.',bed1:'Zillow\u2019s estimate for a typical one-bedroom, seasonally adjusted.',bed2:'Zillow\u2019s estimate for a typical two-bedroom, seasonally adjusted.',trend:'Three-month average, seasonally adjusted.',price:'As published. It moves with the mix of homes listed, not only with prices.',zori:'Zillow\u2019s typical monthly asking rent.'};
 const has=k=>D.areas.some(a=>last(a.s[k])>=0);
 const fillOf=v=>v==null?'var(--b0)':v<35?'var(--b2)':v<45?'var(--b1)':v<55?'var(--b0)':v<65?'var(--s1)':'var(--s2)';
 const inkOf=v=>v!=null&&(v<35||v>=65)?'#fff':'var(--ink)';
 
 // ---- state ----
-const st={pick:['jc','07030'],slot:{jc:0,'07030':1},range:'61',measure:has('zhvi')?'zhvi':'trend',scale:'real',sort:'score',dir:-1};
+const st={pick:['07310','07302','07030'].filter(i=>by[i]),slot:{},range:'61',measure:'trend',auto:true,scale:'real',sort:'score',dir:-1};
 try{Object.assign(st,JSON.parse(localStorage.getItem('hudson-watch')||'{}'))}catch{}
 st.pick=st.pick.filter(i=>by[i]);if(!st.pick.length)st.pick=['jc'];
-if(!MEASURE[st.measure]||!has(st.measure))st.measure='trend';
+if(!MEASURE[st.measure]||!has(st.measure))st.auto=true;
 const fromHash=()=>{const h=location.hash.slice(1);if(by[h]&&h!==st.pick[0]){focus(h);return true}};
 const free=()=>[0,1,2,3].find(n=>!st.pick.some(i=>st.slot[i]===n));
 function focus(id){
@@ -196,13 +196,13 @@ function drawTop(){
   const y=yr(s.active);
   $('lede').textContent=`${num(val(s.active))} homes were for sale in ${mon(M[N-1])}${y==null?'':`, ${sgn(y,0)} on a year earlier`}.${a.thin?' Few homes are listed here, so figures jump around.':''}`;
  }else{
-  const k=last(s.zhvi)>=0?'zhvi':'trend',y=yr(s[k]);
-  $('head').textContent=y==null?name:`${name}: ${k==='zhvi'?'home values':'asking prices'} ${Math.abs(y)<.005?'are flat':`${y>0?'up':'down'} ${num(Math.abs(y)*100,1)}%`} in a year`;
+  const k=a.main,y=yr(s[k]);
+  $('head').textContent=y==null?name:`${name}: ${k==='trend'?'asking prices':'home values'} ${Math.abs(y)<.005?'are flat':`${y>0?'up':'down'} ${num(Math.abs(y)*100,1)}%`} in a year`;
   $('lede').textContent=a.kind==='hood'?'Only home values are published for single neighborhoods. Pick its ZIP on the map for the full market picture.':'Included for comparison. The market score covers Hudson County areas only.';
  }
  $('gauge').hidden=v==null;
  if(v!=null)$('gauge').innerHTML=`<div class="now" style="left:clamp(60px,${v}%,calc(100% - 60px))">Score ${Math.round(v)}</div><div class="pin" style="left:${v}%"></div><div class="bar">${[[35,20],[10,40],[10,50],[10,60],[35,80]].map(([w,x])=>`<i style="width:${w}%;background:${fillOf(x)}"></i>`).join('')}</div><div class="ends"><span>Buyers</span><span>${ago==null?'':`A year ago: ${Math.round(ago)}`}</span><span>Sellers</span></div>`;
- const pk=last(s.zhvi)>=0?'zhvi':'trend',keys=[],on=(k,f)=>{const y=yr(s[k]);return y==null?'':f(y)};
+ const pk=a.main,keys=[],on=(k,f)=>{const y=yr(s[k]);return y==null?'':f(y)};
  keys.push([MEASURE[pk][0],MEASURE[pk][1](val(s[pk])),on(pk,y=>sgn(y)+' in a year')]);
  if(s.active){const i=N-1;
   keys.push(['Homes for sale',num(s.active[i]),on('active',y=>sgn(y,0)+' in a year')]);
@@ -226,23 +226,24 @@ const CARDS=[
  {id:'supply',w:'w3',t:()=>'Months of new listings in stock',k:()=>'supply',f:()=>v=>num(v,1),n:()=>'Active listings for each one added per month. Higher means more choice.',zero:1}];
 $('charts').innerHTML=CARDS.map(c=>`<div class="card ${c.w||''}"><h3 id="t-${c.id}"></h3><small id="n-${c.id}"></small><svg id="g-${c.id}" tabindex="0" role="img" aria-labelledby="t-${c.id}"></svg></div>`).join('');
 const nice=(a,b,n)=>{const r=(b-a||1)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].find(m=>m*p>=r)*p,o=[];for(let v=Math.ceil(a/s-1e-9)*s;v<=b+s*1e-6;v+=s)o.push(+v.toPrecision(10));return o};
-const seriesOf=(a,k)=>k==='score'?a.score:a.s[k];
+const seriesOf=(a,k,all)=>k==='score'?a.score:all&&a.s['old_'+k]||a.s[k]; // all: include history from before a break
 const geo={};
 function chart(c){
  const el=$('g-'+c.id),W=el.clientWidth,H=el.clientHeight;if(!W)return;
  const k=c.k(),from=Math.max(0,N-+st.range),index=st.scale==='index'&&c.ix;
- $('t-'+c.id).textContent=c.t();$('n-'+c.id).textContent=c.n()+(index?' Index, start of range = 100.':'');
+ $('t-'+c.id).textContent=c.t();const cut=c.fc||c.bars?(c.bars?st.pick.slice(0,1):st.pick).filter(i=>by[i].s['old_'+k]).map(i=>by[i].name):[];
+ $('n-'+c.id).textContent=c.n()+(cut.length?` ${cut.join(', ')}: Zillow restarted this figure in 2026 at a new level, so do not compare across the gap.`:'')+(index?' Index, start of range = 100.':'');
  let rows;
  if(c.solo)rows=[{id:'us',name:'Mortgage rate',color:'var(--c1)',s:D.rate.slice(from)}];
- else rows=(c.bars?st.pick.slice(0,1):st.pick).map(id=>({id,name:by[id].name,color:col(id),s:seriesOf(by[id],k),a:by[id]})).filter(r=>last(r.s)>=0).map(r=>({...r,s:r.s.slice(from)}));
- if(c.bars)rows=rows.map(r=>{const full=seriesOf(r.a,k);return{...r,s:r.s.map((v,i)=>{const p=full[from+i-1];return v==null||p==null?null:v/p-1})}});
+ else rows=(c.bars?st.pick.slice(0,1):st.pick).map(id=>({id,name:by[id].name,color:col(id),s:seriesOf(by[id],k,!index),a:by[id]})).filter(r=>last(r.s)>=0).map(r=>({...r,s:r.s.slice(from)}));
+ if(c.bars)rows=rows.map(r=>{const full=seriesOf(r.a,k,true);return{...r,s:r.s.map((v,i)=>{const p=full[from+i-1];return v==null||p==null?null:v/p-1})}});
  if(index)rows=rows.map(r=>{const b=r.s.find(v=>v!=null);return{...r,b,s:r.s.map(v=>v==null?null:v/b*100)}});
  rows=rows.filter(r=>last(r.s)>=0);
  if(!rows.length){el.innerHTML=`<text x="0" y="40">Not published for ${st.pick.length>1?'these areas':'this area'}.</text>`;geo[c.id]=null;return}
  const f=index?v=>num(v):c.f();
  let fc=null;
- if(c.fc){const r=rows.find(r=>r.id===st.pick[0]),q=r&&r.a.fc;
-  if(q&&(q.metric==='zhvi'?'zhvi':'trend')===k){const z=v=>index?v/r.b*100:v;fc={r,at:M.indexOf(q.from)-from,base:z(q.base),mid:q.mid.map(z),low:q.low.map(z),high:q.high.map(z)}}}
+ if(c.fc){const r=rows.find(r=>r.id===st.pick[0]),q=r&&r.a.fc&&r.a.fc[k];
+  if(q){const z=v=>index?v/r.b*100:v;fc={r,at:M.indexOf(q.from)-from,base:z(q.base),mid:q.mid.map(z),low:q.low.map(z),high:q.high.map(z)}}}
  const n=N-from+(fc?12:0),all=rows.flatMap(r=>r.s).filter(v=>v!=null);if(fc)all.push(...fc.low,...fc.high);
  let lo=Math.min(...all),hi=Math.max(...all);
  if(c.bars||c.zero&&!index){lo=Math.min(0,lo);hi=Math.max(0,hi)}
@@ -295,18 +296,20 @@ addEventListener('scroll',hide,{passive:true});
 // ---- tables ----
 const COLS=[['name','Area'],['score','Score'],['val','Home value'],['valy','1-year change'],['ask','Asking per sq ft'],['asky','1-year change'],['act','For sale'],['acty','1-year change'],['dom','Days on market'],['cut','Price cuts'],['mid','12-month estimate'],['fc','Likely range'],['zf','Zillow\u2019s forecast']]
  .filter(c=>!/^val|^zf/.test(c[0])||has('zhvi'));
-const facts=D.areas.map(a=>({a,name:a.name,score:a.score?val(a.score):null,val:val(a.s.zhvi),valy:yr(a.s.zhvi),ask:val(a.s.trend),asky:yr(a.s.trend),act:val(a.s.active),acty:yr(a.s.active),dom:val(a.s.dom),cut:val(a.s.cut),fc:a.fc?a.fc.mid[11]/a.fc.base-1:null,mid:a.fc?a.fc.mid[11]/a.fc.base-1:null,zf:a.zf?a.zf.at(-1)[1]/100:null,band:a.fc?[a.fc.low[11]/a.fc.base-1,a.fc.high[11]/a.fc.base-1]:null}));
+const ahead=(a,k)=>{const f=a.fc&&a.fc[a.main];return f?f[k][11]/f.base-1:null};
+const facts=D.areas.map(a=>({a,name:a.name,score:a.score?val(a.score):null,val:a.main==='trend'?null:val(a.s[a.main]),valy:a.main==='trend'?null:yr(a.s[a.main]),ask:val(a.s.trend),asky:yr(a.s.trend),act:val(a.s.active),acty:yr(a.s.active),dom:val(a.s.dom),cut:val(a.s.cut),fc:ahead(a,'mid'),mid:ahead(a,'mid'),zf:a.zf?a.zf.at(-1)[1]/100:null,band:[ahead(a,'low'),ahead(a,'high')]}));
 const SHOW={score:v=>num(v),val:usdk,valy:v=>sgn(v),ask:usd,asky:v=>sgn(v),act:v=>num(v),acty:v=>sgn(v,0),dom:v=>num(v),cut:pc,mid:v=>sgn(v),zf:v=>sgn(v)};
+$('star').hidden=!facts.some(r=>r.a.main==='bed2');
 function drawAll(){
  const s=st.sort,rows=facts.slice().sort((p,q)=>p[s]==null?1:q[s]==null?-1:st.dir*(typeof p[s]==='string'?p[s].localeCompare(q[s]):p[s]-q[s]));
  $('all').innerHTML='<thead><tr>'+COLS.map(([k,t])=>`<th${k==='name'?' class="name"':''} aria-sort="${s===k?st.dir>0?'ascending':'descending':'none'}"><button data-k="${k}">${t}${s===k?st.dir>0?' \u2191':' \u2193':''}</button></th>`).join('')+'</tr></thead><tbody>'
- +rows.map(r=>`<tr${st.pick[0]===r.a.id?' class="on"':''}>`+COLS.map(([k])=>k==='name'?`<td class="name"><button data-id="${esc(r.a.id)}">${esc(r.name)}</button></td>`:`<td>${r[k]==null?'\u2013':k==='fc'?`${sgn(r.band[0],0)} to ${sgn(r.band[1],0)}`:(k==='score'?`<i class="dot" style="background:${fillOf(r.score)}"></i>`:'')+SHOW[k](r[k])}</td>`).join('')+'</tr>').join('')+'</tbody>';
+ +rows.map(r=>`<tr${st.pick[0]===r.a.id?' class="on"':''}>`+COLS.map(([k])=>k==='name'?`<td class="name"><button data-id="${esc(r.a.id)}">${esc(r.name)}</button></td>`:`<td>${r[k]==null?'\u2013':k==='fc'?`${sgn(r.band[0],0)} to ${sgn(r.band[1],0)}`:(k==='score'?`<i class="dot" style="background:${fillOf(r.score)}"></i>`:'')+SHOW[k](r[k])+(k==='val'&&r.a.main==='bed2'?'*':'')}</td>`).join('')+'</tr>').join('')+'</tbody>';
 }
 $('all').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.k){const k=b.dataset.k;st.dir=st.sort===k?-st.dir:k==='name'?1:-1;st.sort=k;drawAll();save();$('all').querySelector(`[data-k="${k}"]`).focus()}
  else{focus(b.dataset.id);render();$('top').scrollIntoView()}});
 function drawNums(){
- const a=by[st.pick[0]],cs=[...Object.keys(MEASURE).map(k=>[k,...MEASURE[k]]),['active','For sale',v=>num(v)],['new','New listings',v=>num(v)],['pend','Under contract',v=>num(v)],['dom','Days on market',v=>num(v)],['cut','Price cuts',v=>num(v*100,1)+'%'],['supply','Months in stock',v=>num(v,1)],['score','Score',v=>num(v)]].filter(c=>last(seriesOf(a,c[0]))>=0);
+ const a=by[st.pick[0]],cs=[...Object.keys(MEASURE).filter(k=>k!=='zhvi'||!a.s.old_zhvi).map(k=>[k,...MEASURE[k]]),['active','For sale',v=>num(v)],['new','New listings',v=>num(v)],['pend','Under contract',v=>num(v)],['dom','Days on market',v=>num(v)],['cut','Price cuts',v=>num(v*100,1)+'%'],['supply','Months in stock',v=>num(v,1)],['score','Score',v=>num(v)]].filter(c=>last(seriesOf(a,c[0]))>=0);
  $('numname').textContent=`Show ${a.name} as a table`;
  let h='<thead><tr><th class="name">Month</th>'+cs.map(c=>`<th>${c[1]}</th>`).join('')+'<th>Mortgage rate</th></tr></thead><tbody>';
  for(let i=N-1;i>=Math.max(0,N-+st.range);i--)h+=`<tr><td class="name">${mon(M[i])}</td>`+cs.map(c=>{const v=seriesOf(a,c[0])[i];return`<td>${v==null?'\u2013':c[2](v)}</td>`}).join('')+`<td>${D.rate[i]==null?'\u2013':num(D.rate[i],2)+'%'}</td></tr>`;
@@ -320,12 +323,13 @@ $('focus').innerHTML=options([]);
 $('measure').innerHTML=Object.keys(MEASURE).filter(has).map(k=>`<option value="${k}">${MEASURE[k][0]}</option>`).join('');
 $('focus').onchange=e=>{focus(e.target.value);render()};
 $('add').onchange=e=>{const id=e.target.value;if(id&&st.pick.length<4){st.slot[id]=free();st.pick.push(id)}render()};
-for(const k of['range','measure','scale'])$(k).onchange=e=>{st[k]=e.target.value;render()};
+for(const k of['range','measure','scale'])$(k).onchange=e=>{st[k]=e.target.value;if(k==='measure')st.auto=false;render()};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(b&&st.pick.length>1){st.pick=st.pick.filter(i=>i!==b.dataset.id);render()}};
 const save=()=>{try{localStorage.setItem('hudson-watch',JSON.stringify(st))}catch{}};
 
 function render(){
  slots();hide();
+ if(st.auto)st.measure=by[st.pick[0]].main; // follow the area's best measure until one is chosen
  for(const k of['range','measure','scale'])$(k).value=st[k];
  $('focus').value=st.pick[0];
  $('add').innerHTML=(st.pick.length<4?'<option value="">Add an area</option>'+options(st.pick):'<option value="">Four at most</option>');
@@ -342,9 +346,9 @@ function render(){
 $('asof').textContent=`Listings through ${mon(M[N-1])}`+(D.rateNow?`. Mortgage rate ${num(D.rateNow[1],2)}% on ${day(D.rateNow[0])}`:'');
 {const t=new Date(),behind=t.getFullYear()*12+t.getMonth()-(+M[N-1].slice(0,4)*12+ +M[N-1].slice(5)-1);
  if(behind>2){$('stale').hidden=false;$('stale').firstChild.textContent=`These listings are ${behind} months old. Run the refresh to get newer data.`}}
-{const R=D.report,say=k=>{const r=R[k];return r?`For ${k==='zhvi'?'home values':'asking prices'}, the winner is ${r.method}${r.gain>.005?`, with misses ${num(r.gain*100)}% smaller than assuming no change`:', since nothing beat it'}.`:''};
- $('method').textContent=`Five simple methods were replayed at every past month and compared with what happened next. The most accurate is used. ${say('zhvi')} ${say('ppsf')} The shaded range is wide enough to have covered 80% of that area\u2019s own past misses. It cannot foresee shocks such as a sharp rate move.${R.zhvi?' Treat it as the optimistic side: the history it learns from includes the 2020\u201322 boom, and Zillow revises old figures, which makes past misses look smaller than they were. Zillow\u2019s own forecast is listed beside it.':''}`}
-{const G={realtor:['Realtor.com Economic Research','https://www.realtor.com/research/data/','listings, asking prices, views'],zillow:['Zillow Research','https://www.zillow.com/research/data/','home values, rents, forecast'],fred:['Freddie Mac, via FRED','https://fred.stlouisfed.org/series/MORTGAGE30US','mortgage rates']};
+{const R=D.report,say=k=>{const r=R[k];return r?`For ${{zhvi:'home values',bed2:'two-bedroom values',trend:'asking prices'}[k]}, the winner is ${r.method}${r.gain>.005?`, with misses ${num(r.gain*100)}% smaller than assuming no change`:', since nothing beat it'}.`:''};
+ $('method').textContent=`Five simple methods were replayed at every past month and compared with what happened next. The most accurate is used. ${say('zhvi')} ${say('bed2')} ${say('trend')} The shaded range is wide enough to have covered 80% of that area\u2019s own past misses. It cannot foresee shocks such as a sharp rate move.${R.zhvi?' Treat it as the optimistic side: the history it learns from includes the 2020\u201322 boom, and Zillow revises old figures, which makes past misses look smaller than they were. Zillow\u2019s own forecast is listed beside it.':''}`}
+{const G={realtor:['Realtor.com Economic Research','https://www.realtor.com/research/data/','listings, asking prices, views'],zillow:['Zillow Research','https://www.zillow.com/research/data/','home values overall and by bedrooms, rents, forecast'],fred:['Freddie Mac, via FRED','https://fred.stlouisfed.org/series/MORTGAGE30US','mortgage rates']};
  $('sources').innerHTML=Object.entries(G).map(([g,[n,u,w]])=>{const l=Object.values(D.sources).filter(s=>s.group===g),got=l.map(s=>s.newest).filter(Boolean).sort(),bad=l.filter(s=>!s.ok).length;
   return`<p><a href="${u}">${n}</a>: ${w}. ${got.length?`Data to ${g==='fred'?day(got.at(-1)):mon(got[0])}.`:'Not loaded yet.'}${bad&&got.length?' The last download failed for part of this, so the saved copy is shown.':''}</p>`}).join('')+`<p>${D.checked?`Last checked ${day(D.checked)}.`:''}</p>`}
 fromHash();addEventListener('hashchange',()=>{if(fromHash())render()});
